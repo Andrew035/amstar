@@ -64,6 +64,11 @@ export interface VehicleRepair {
   expectedCompletionDate: string;
   status: "PENDING" | "IN_PROGRESS" | "READY_FOR_INVOICE" | "COMPLETED";
   assignedWorker: string;
+  /**
+   * A technician on it does unbilled work (Alex, V23): the ticket finishes as
+   * COMPLETED, skips READY_FOR_INVOICE and never appears on the Invoices page.
+   */
+  skipsInvoice?: boolean;
   actualCompletionDate: string;
   priorityScore?: number;
   notes?: string;

@@ -123,6 +123,31 @@ public class TicketLifecycleTest extends IntegrationTest {
   }
 
   @Test
+  void aNoInvoiceTechniciansTicketSkipsTheInvoice() {
+    String admin = adminToken();
+
+    // Marked ready for invoice with Alex on it: it finishes as COMPLETED instead.
+    long direct = createTicket(admin, "Cousin", 2, "2026-12-01");
+    assertOk(patch("/api/repairs/" + direct + "/assign", admin, Map.of("worker", "Alex")));
+    assertEquals(true, ticketById(admin, direct).get("skipsInvoice"));
+    assertOk(
+        patch("/api/repairs/" + direct + "/status", admin, Map.of("status", "READY_FOR_INVOICE")));
+    Map<String, Object> done = ticketById(admin, direct);
+    assertEquals("COMPLETED", done.get("status"));
+    assertTrue(done.get("actualCompletionDate") != null, "finished, so the date is stamped");
+
+    // Already waiting on an invoice when Alex is added: that invoice is never written.
+    long waiting = createTicket(admin, "Neighbor", 2, "2026-12-01");
+    assertOk(patch("/api/repairs/" + waiting + "/assign", admin, Map.of("worker", "Max")));
+    assertEquals(false, ticketById(admin, waiting).get("skipsInvoice"));
+    assertOk(
+        patch("/api/repairs/" + waiting + "/status", admin, Map.of("status", "READY_FOR_INVOICE")));
+    assertEquals("READY_FOR_INVOICE", ticketById(admin, waiting).get("status"));
+    assertOk(patch("/api/repairs/" + waiting + "/assign", admin, Map.of("worker", "Max, Alex")));
+    assertEquals("COMPLETED", ticketById(admin, waiting).get("status"));
+  }
+
+  @Test
   void movingTheDueDateReordersTheQueue() {
     String admin = adminToken();
     // Dates relative to today: the urgency part of the score only starts counting

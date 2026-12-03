@@ -24,6 +24,10 @@ public class Technician {
   @Column(name = "is_active", nullable = false)
   private Boolean isActive = true;
 
+  /** Work this person does is never invoiced (V23): their tickets skip READY_FOR_INVOICE. */
+  @Column(name = "skips_invoice", nullable = false)
+  private Boolean skipsInvoice = false;
+
   /**
    * The account behind this roster entry, or null for someone with no login.
    *
@@ -92,6 +96,14 @@ public class Technician {
 
   public void setIsActive(Boolean isActive) {
     this.isActive = isActive;
+  }
+
+  public Boolean getSkipsInvoice() {
+    return skipsInvoice;
+  }
+
+  public void setSkipsInvoice(Boolean skipsInvoice) {
+    this.skipsInvoice = skipsInvoice;
   }
 
   public Long getUserId() {

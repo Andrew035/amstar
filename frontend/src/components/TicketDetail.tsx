@@ -297,6 +297,7 @@ export const TicketDetail: React.FC<{
                 value={repair.status || "PENDING"}
                 onChange={(val) => onStatusChange(id, val)}
                 className="min-h-11"
+                skipsInvoice={repair.skipsInvoice}
               />
             ) : (
               <span className="block text-sm font-bold text-amstar-ink">

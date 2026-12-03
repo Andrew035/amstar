@@ -17,7 +17,9 @@ export const StatusDropdown: React.FC<{
   onChange: (val: string) => void;
   /** Sizing from the call site, the same escape hatch CustomDatePicker takes. */
   className?: string;
-}> = ({ value, onChange, className = "" }) => {
+  /** The ticket is never invoiced (VehicleRepair.skipsInvoice). */
+  skipsInvoice?: boolean;
+}> = ({ value, onChange, className = "", skipsInvoice = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
 
@@ -34,11 +36,17 @@ export const StatusDropdown: React.FC<{
    *
    * TO INVOICE is short because the status column is w-40 and "READY FOR
    * INVOICE" truncates there; the stored value is READY_FOR_INVOICE everywhere.
+   *
+   * The one exception is a ticket that is never invoiced (Alex's work for
+   * family and friends): there is no invoice to wait on, so COMPLETED takes
+   * TO INVOICE's place and the car goes straight to History.
    */
   const options = [
     { val: "PENDING", label: "PENDING" },
     { val: "IN_PROGRESS", label: "IN PROGRESS" },
-    { val: "READY_FOR_INVOICE", label: "TO INVOICE" },
+    skipsInvoice
+      ? { val: "COMPLETED", label: "COMPLETED" }
+      : { val: "READY_FOR_INVOICE", label: "TO INVOICE" },
   ];
 
   const currentLabel =

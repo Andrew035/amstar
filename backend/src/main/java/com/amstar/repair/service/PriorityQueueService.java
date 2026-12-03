@@ -92,6 +92,7 @@ public class PriorityQueueService {
 
     // Resolve the inbound comma strings into customer / vehicle / join rows
     assembly.assemble(repair);
+    repair.setStatus(skipInvoiceIfNeeded(repair, repair.getStatus()));
 
     VehicleRepair saved = repository.save(repair);
     activity.record(saved, "CREATED", saved.getServiceType());
@@ -105,14 +106,15 @@ public class PriorityQueueService {
         .map(
             repair -> {
               String oldStatus = repair.getStatus();
-              repair.setStatus(newStatus);
+              String status = skipInvoiceIfNeeded(repair, newStatus);
+              repair.setStatus(status);
 
               // actual_completion_date records when the REPAIR finished, so it is
               // stamped as soon as the shop says the work is done - at
               // READY_FOR_INVOICE, not at COMPLETED. Mirrors
               // tickets_completion_matches_status in V17.
-              if (TicketStatus.COMPLETED.equals(newStatus)
-                  || TicketStatus.READY_FOR_INVOICE.equals(newStatus)) {
+              if (TicketStatus.COMPLETED.equals(status)
+                  || TicketStatus.READY_FOR_INVOICE.equals(status)) {
                 // Only stamp it once. Moving between the two finished states, or
                 // invoicing a car days later, must not rewrite when it was fixed.
                 if (repair.getActualCompletionDate() == null) {
@@ -124,13 +126,23 @@ public class PriorityQueueService {
               }
 
               repository.save(repair);
-              if (!Objects.equals(oldStatus, newStatus)) {
+              if (!Objects.equals(oldStatus, status)) {
                 activity.record(
-                    repair, "STATUS", readable(oldStatus) + " → " + readable(newStatus));
+                    repair, "STATUS", readable(oldStatus) + " → " + readable(status));
               }
               return true;
             })
         .orElse(false);
+  }
+
+  /**
+   * A ticket with a no-invoice technician on it (V23, Alex) is never invoiced, so READY_FOR_INVOICE
+   * becomes COMPLETED and the car goes straight to History. Every other status passes through.
+   */
+  private static String skipInvoiceIfNeeded(VehicleRepair repair, String status) {
+    return TicketStatus.READY_FOR_INVOICE.equals(status) && repair.getSkipsInvoice()
+        ? TicketStatus.COMPLETED
+        : status;
   }
 
   /**
@@ -178,6 +190,16 @@ public class PriorityQueueService {
               if (!Objects.equals(before, after)) {
                 activity.record(
                     repair, "ASSIGNED", after == null || after.isBlank() ? "Unassigned" : after);
+              }
+              // Assigning a no-invoice technician to a car already waiting on an
+              // invoice: that invoice will never be written, so finish it now.
+              String oldStatus = repair.getStatus();
+              String status = skipInvoiceIfNeeded(repair, oldStatus);
+              if (!Objects.equals(oldStatus, status)) {
+                repair.setStatus(status);
+                repository.save(repair);
+                activity.record(
+                    repair, "STATUS", readable(oldStatus) + " → " + readable(status));
               }
               return true;
             })

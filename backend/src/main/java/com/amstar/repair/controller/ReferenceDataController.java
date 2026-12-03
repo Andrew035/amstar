@@ -48,6 +48,8 @@ public class ReferenceDataController {
     }
     technician.setId(null);
     technician.setIsActive(true);
+    // Set by SQL only (V23), never from the roster form.
+    technician.setSkipsInvoice(false);
     return ResponseEntity.ok(technicians.save(technician));
   }
 

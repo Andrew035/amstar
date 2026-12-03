@@ -393,6 +393,7 @@ export const HistoryPage: React.FC<{
                                   onStatusChange(item.id!, val)
                                 }
                                 className="min-h-10"
+                                skipsInvoice={item.skipsInvoice}
                               />
                               <button
                                 type="button"

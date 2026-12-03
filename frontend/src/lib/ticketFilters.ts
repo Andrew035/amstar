@@ -174,9 +174,12 @@ export const isDueOn = (r: VehicleRepair, date: string) =>
 export const isUnassigned = (r: VehicleRepair) =>
   isActive(r) && technicianList(r).length === 0;
 
-/** Finished but never priced: revenue that otherwise only shows up in History. */
+/**
+ * Finished but never priced: revenue that otherwise only shows up in History.
+ * A no-invoice ticket is unpriced on purpose, so it is not missing revenue.
+ */
 export const isUnbilled = (r: VehicleRepair) =>
-  r.status === "COMPLETED" && invoiceTotal(r) === 0;
+  r.status === "COMPLETED" && !r.skipsInvoice && invoiceTotal(r) === 0;
 
 /**
  * A comeback: a car the shop says it has seen before. Deliberately not derived

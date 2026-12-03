@@ -306,7 +306,9 @@ export const PricingPage: React.FC<{
   const sortNewestFirst = (a: VehicleRepair, b: VehicleRepair) =>
     (b.id || 0) - (a.id || 0);
 
+  // A no-invoice ticket (Alex's) has nothing to do here, ever.
   const visible = repairs
+    .filter((r) => !r.skipsInvoice)
     .filter((r) => !ticketFilter || ticketFilter.matches(r))
     .filter((item) => matchesSearch(item, searchTerm))
     .sort(sortNewestFirst);

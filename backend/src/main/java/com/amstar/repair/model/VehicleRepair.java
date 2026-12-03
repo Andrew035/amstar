@@ -137,6 +137,15 @@ public class VehicleRepair {
     this.assignedWorkerInput = assignedWorker;
   }
 
+  /**
+   * A technician on this ticket does work that is never invoiced (V23), so it finishes as
+   * COMPLETED and never appears on the Invoices page.
+   */
+  @JsonProperty(value = "skipsInvoice", access = JsonProperty.Access.READ_ONLY)
+  public boolean getSkipsInvoice() {
+    return technicians.stream().anyMatch(t -> Boolean.TRUE.equals(t.getSkipsInvoice()));
+  }
+
   @JsonProperty("customerName")
   public String getCustomerName() {
     return customer == null ? null : customer.getFullName();
